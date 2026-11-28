@@ -1,0 +1,6 @@
+{
+  "name": "HabanaModa",
+  "description": "Tienda de moda y productos al estilo cubano con precios en CUP o USD, registro de compradores y vendedores, carrito y pedidos por WhatsApp.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

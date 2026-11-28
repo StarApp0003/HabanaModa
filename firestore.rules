@@ -1,0 +1,232 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default-deny safety net
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    // --- Reusable Primitives ---
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    // --- Validation Helpers ---
+    function isValidUserProfile(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.displayName is string && data.displayName.size() >= 2 && data.displayName.size() <= 60 &&
+             data.accountType in ['BUYER', 'SELLER'] &&
+             data.shopName is string && data.shopName.size() <= 60 &&
+             data.whatsappPhone is string && data.whatsappPhone.size() <= 25 &&
+             (data.accountType == 'BUYER' || (data.shopName.size() >= 2 && data.whatsappPhone.size() >= 6)) &&
+             data.province is string && data.province.size() >= 2 && data.province.size() <= 50 &&
+             data.preferredCurrency in ['CUP', 'USD'] &&
+             data.exchangeRateCupPerUsd is int && data.exchangeRateCupPerUsd >= 1 && data.exchangeRateCupPerUsd <= 10000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidProduct(data) {
+      return data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 60 &&
+             data.sellerWhatsapp is string && data.sellerWhatsapp.size() >= 6 && data.sellerWhatsapp.size() <= 25 &&
+             data.sellerProvince is string && data.sellerProvince.size() >= 2 && data.sellerProvince.size() <= 50 &&
+             data.title is string && data.title.size() >= 2 && data.title.size() <= 80 &&
+             data.description is string && data.description.size() <= 600 &&
+             data.category in ['MUJER', 'HOMBRE', 'CALZADO', 'ACCESORIOS', 'BELLEZA', 'HOGAR'] &&
+             data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 100000 &&
+             data.priceCup is number && data.priceCup > 0 && data.priceCup <= 50000000 &&
+             data.discountPercent is int && data.discountPercent >= 0 && data.discountPercent <= 90 &&
+             data.sizes is list && data.sizes.size() >= 1 && data.sizes.size() <= 8 &&
+             data.sizes[0] is string && data.sizes[0].size() >= 1 && data.sizes[0].size() <= 20 &&
+             data.imageUrl is string && data.imageUrl.size() >= 1 && data.imageUrl.size() <= 250000 &&
+             data.stock is int && data.stock >= 0 && data.stock <= 10000 &&
+             data.active is bool &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidCartItem(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.productId is string && data.productId.size() >= 1 && data.productId.size() <= 128 &&
+             data.title is string && data.title.size() >= 1 && data.title.size() <= 80 &&
+             data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 60 &&
+             data.sellerWhatsapp is string && data.sellerWhatsapp.size() >= 6 && data.sellerWhatsapp.size() <= 25 &&
+             data.selectedSize is string && data.selectedSize.size() >= 1 && data.selectedSize.size() <= 20 &&
+             data.quantity is int && data.quantity >= 1 && data.quantity <= 99 &&
+             data.priceUsd is number && data.priceUsd > 0 && data.priceUsd <= 100000 &&
+             data.priceCup is number && data.priceCup > 0 && data.priceCup <= 50000000 &&
+             data.imageUrl is string && data.imageUrl.size() <= 250000 &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidOrderRecord(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+             data.sellerId is string && data.sellerId.size() >= 1 && data.sellerId.size() <= 128 &&
+             data.sellerName is string && data.sellerName.size() >= 2 && data.sellerName.size() <= 60 &&
+             data.sellerWhatsapp is string && data.sellerWhatsapp.size() >= 6 && data.sellerWhatsapp.size() <= 25 &&
+             data.currency in ['CUP', 'USD'] &&
+             data.totalUsd is number && data.totalUsd > 0 && data.totalUsd <= 1000000 &&
+             data.totalCup is number && data.totalCup > 0 && data.totalCup <= 500000000 &&
+             data.itemCount is int && data.itemCount >= 1 && data.itemCount <= 500 &&
+             data.itemsSummary is string && data.itemsSummary.size() >= 1 && data.itemsSummary.size() <= 1000 &&
+             data.whatsappMessage is string && data.whatsappMessage.size() >= 1 && data.whatsappMessage.size() <= 2000 &&
+             data.status in ['SENT_WHATSAPP'] &&
+             data.createdAt is timestamp && data.createdAt <= request.time &&
+             data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    // --- Collection Rules ---
+
+    match /users/{userId} {
+      allow get: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+      allow list: if isSignedIn() && request.auth.uid == userId;
+
+      allow create: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       incoming().userId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'userId', 'displayName', 'accountType', 'shopName',
+                         'whatsappPhone', 'province', 'preferredCurrency',
+                         'exchangeRateCupPerUsd', 'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'userId', 'displayName', 'accountType', 'shopName',
+                         'whatsappPhone', 'province', 'preferredCurrency',
+                         'exchangeRateCupPerUsd', 'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidUserProfile(incoming());
+
+      allow update: if isSignedIn() &&
+                       isValidId(userId) &&
+                       request.auth.uid == userId &&
+                       isValidUserProfile(incoming()) &&
+                       incoming().userId == existing().userId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'displayName', 'accountType', 'shopName',
+                         'whatsappPhone', 'province', 'preferredCurrency',
+                         'exchangeRateCupPerUsd', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(userId);
+
+      match /cart/{cartItemId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(cartItemId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(cartItemId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'productId', 'title', 'sellerId', 'sellerName',
+                           'sellerWhatsapp', 'selectedSize', 'quantity', 'priceUsd',
+                           'priceCup', 'imageUrl', 'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'productId', 'title', 'sellerId', 'sellerName',
+                           'sellerWhatsapp', 'selectedSize', 'quantity', 'priceUsd',
+                           'priceCup', 'imageUrl', 'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidCartItem(incoming());
+
+        allow update: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(cartItemId) &&
+                         isValidCartItem(incoming()) &&
+                         incoming().userId == existing().userId &&
+                         incoming().productId == existing().productId &&
+                         incoming().sellerId == existing().sellerId &&
+                         incoming().createdAt == existing().createdAt &&
+                         incoming().diff(existing()).affectedKeys().hasOnly([
+                           'quantity', 'priceUsd', 'priceCup', 'sellerName',
+                           'sellerWhatsapp', 'title', 'imageUrl', 'updatedAt'
+                         ]);
+
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(cartItemId);
+      }
+
+      match /orders/{orderId} {
+        allow get: if isSignedIn() && request.auth.uid == userId && isValidId(orderId);
+        allow list: if isSignedIn() && request.auth.uid == userId;
+
+        allow create: if isSignedIn() &&
+                         request.auth.uid == userId &&
+                         isValidId(orderId) &&
+                         incoming().userId == request.auth.uid &&
+                         incoming().keys().hasAll([
+                           'userId', 'sellerId', 'sellerName', 'sellerWhatsapp',
+                           'currency', 'totalUsd', 'totalCup', 'itemCount',
+                           'itemsSummary', 'whatsappMessage', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         incoming().keys().hasOnly([
+                           'userId', 'sellerId', 'sellerName', 'sellerWhatsapp',
+                           'currency', 'totalUsd', 'totalCup', 'itemCount',
+                           'itemsSummary', 'whatsappMessage', 'status',
+                           'createdAt', 'updatedAt'
+                         ]) &&
+                         isValidOrderRecord(incoming());
+
+        allow update: if false;
+        allow delete: if isSignedIn() && request.auth.uid == userId && isValidId(orderId);
+      }
+    }
+
+    match /products/{productId} {
+      allow get: if isSignedIn() && isValidId(productId) &&
+                    (existing().active == true || existing().sellerId == request.auth.uid);
+      allow list: if isSignedIn() &&
+                     (existing().active == true || existing().sellerId == request.auth.uid);
+
+      allow create: if isSignedIn() &&
+                       isValidId(productId) &&
+                       incoming().sellerId == request.auth.uid &&
+                       incoming().keys().hasAll([
+                         'sellerId', 'sellerName', 'sellerWhatsapp', 'sellerProvince',
+                         'title', 'description', 'category', 'priceUsd', 'priceCup',
+                         'discountPercent', 'sizes', 'imageUrl', 'stock', 'active',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       incoming().keys().hasOnly([
+                         'sellerId', 'sellerName', 'sellerWhatsapp', 'sellerProvince',
+                         'title', 'description', 'category', 'priceUsd', 'priceCup',
+                         'discountPercent', 'sizes', 'imageUrl', 'stock', 'active',
+                         'createdAt', 'updatedAt'
+                       ]) &&
+                       isValidProduct(incoming()) &&
+                       exists(/databases/$(database)/documents/users/$(request.auth.uid)) &&
+                       get(/databases/$(database)/documents/users/$(request.auth.uid)).data.accountType == 'SELLER';
+
+      allow update: if isSignedIn() &&
+                       isValidId(productId) &&
+                       isValidProduct(incoming()) &&
+                       existing().sellerId == request.auth.uid &&
+                       incoming().sellerId == existing().sellerId &&
+                       incoming().createdAt == existing().createdAt &&
+                       incoming().diff(existing()).affectedKeys().hasOnly([
+                         'sellerName', 'sellerWhatsapp', 'sellerProvince',
+                         'title', 'description', 'category', 'priceUsd', 'priceCup',
+                         'discountPercent', 'sizes', 'imageUrl', 'stock', 'active', 'updatedAt'
+                       ]);
+
+      allow delete: if isSignedIn() && isValidId(productId) && existing().sellerId == request.auth.uid;
+    }
+  }
+}

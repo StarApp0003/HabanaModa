@@ -1,0 +1,331 @@
+{
+  "entities": {
+    "UserProfile": {
+      "title": "UserProfile",
+      "description": "Registered HabanaModa user profile supporting Buyer and Seller roles, Cuban province, WhatsApp contact, and currency preference.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Firebase Auth UID of the user."
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Full name of the buyer or seller."
+        },
+        "accountType": {
+          "type": "string",
+          "enum": ["BUYER", "SELLER"],
+          "description": "Marketplace account mode: BUYER or SELLER."
+        },
+        "shopName": {
+          "type": "string",
+          "description": "Storefront name when accountType is SELLER."
+        },
+        "whatsappPhone": {
+          "type": "string",
+          "description": "WhatsApp phone number with country code (e.g. +5355551234)."
+        },
+        "province": {
+          "type": "string",
+          "description": "Cuban province for local delivery or pickup."
+        },
+        "preferredCurrency": {
+          "type": "string",
+          "enum": ["CUP", "USD"],
+          "description": "Selected display currency."
+        },
+        "exchangeRateCupPerUsd": {
+          "type": "integer",
+          "description": "Reference exchange rate in CUP per 1 USD."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "displayName",
+        "accountType",
+        "shopName",
+        "whatsappPhone",
+        "province",
+        "preferredCurrency",
+        "exchangeRateCupPerUsd",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "Product": {
+      "title": "Product",
+      "description": "Marketplace product published by a registered seller with CUP and USD pricing and WhatsApp contact.",
+      "type": "object",
+      "properties": {
+        "sellerId": {
+          "type": "string",
+          "description": "UID of the seller who owns this product."
+        },
+        "sellerName": {
+          "type": "string",
+          "description": "Public storefront name shown as Producto de [sellerName]."
+        },
+        "sellerWhatsapp": {
+          "type": "string",
+          "description": "Seller WhatsApp number for direct order checkout."
+        },
+        "sellerProvince": {
+          "type": "string",
+          "description": "Seller location in Cuba."
+        },
+        "title": {
+          "type": "string",
+          "description": "Product title."
+        },
+        "description": {
+          "type": "string",
+          "description": "Product details and fabric/style description."
+        },
+        "category": {
+          "type": "string",
+          "enum": ["MUJER", "HOMBRE", "CALZADO", "ACCESORIOS", "BELLEZA", "HOGAR"],
+          "description": "Product catalog category."
+        },
+        "priceUsd": {
+          "type": "number",
+          "description": "Product price in USD."
+        },
+        "priceCup": {
+          "type": "number",
+          "description": "Product price in Cuban Pesos (CUP)."
+        },
+        "discountPercent": {
+          "type": "integer",
+          "description": "Optional promotional discount percentage (0-90)."
+        },
+        "sizes": {
+          "type": "string",
+          "description": "Available sizes or variants array."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Preset identifier, HTTPS URL, or compressed JPEG data URI."
+        },
+        "stock": {
+          "type": "integer",
+          "description": "Available unit count."
+        },
+        "active": {
+          "type": "boolean",
+          "description": "Whether the product is active in the marketplace."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server last-updated timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "sellerId",
+        "sellerName",
+        "sellerWhatsapp",
+        "sellerProvince",
+        "title",
+        "description",
+        "category",
+        "priceUsd",
+        "priceCup",
+        "discountPercent",
+        "sizes",
+        "imageUrl",
+        "stock",
+        "active",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "CartItem": {
+      "title": "CartItem",
+      "description": "Product item added to a user's shopping cart with seller attribution for WhatsApp checkout.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Buyer UID."
+        },
+        "productId": {
+          "type": "string",
+          "description": "Referenced product ID."
+        },
+        "title": {
+          "type": "string",
+          "description": "Product title snapshot."
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "Seller UID."
+        },
+        "sellerName": {
+          "type": "string",
+          "description": "Seller name shown as Producto de [sellerName]."
+        },
+        "sellerWhatsapp": {
+          "type": "string",
+          "description": "Seller WhatsApp number for order dispatch."
+        },
+        "selectedSize": {
+          "type": "string",
+          "description": "Chosen size or variant."
+        },
+        "quantity": {
+          "type": "integer",
+          "description": "Quantity in cart."
+        },
+        "priceUsd": {
+          "type": "number",
+          "description": "Unit price in USD."
+        },
+        "priceCup": {
+          "type": "number",
+          "description": "Unit price in CUP."
+        },
+        "imageUrl": {
+          "type": "string",
+          "description": "Product image reference."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "productId",
+        "title",
+        "sellerId",
+        "sellerName",
+        "sellerWhatsapp",
+        "selectedSize",
+        "quantity",
+        "priceUsd",
+        "priceCup",
+        "imageUrl",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "OrderRecord": {
+      "title": "OrderRecord",
+      "description": "Recorded WhatsApp order sent by a buyer to a specific seller.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Buyer UID."
+        },
+        "sellerId": {
+          "type": "string",
+          "description": "Seller UID."
+        },
+        "sellerName": {
+          "type": "string",
+          "description": "Seller display or store name."
+        },
+        "sellerWhatsapp": {
+          "type": "string",
+          "description": "Seller WhatsApp contact."
+        },
+        "currency": {
+          "type": "string",
+          "enum": ["CUP", "USD"],
+          "description": "Currency selected for the order."
+        },
+        "totalUsd": {
+          "type": "number",
+          "description": "Order total in USD."
+        },
+        "totalCup": {
+          "type": "number",
+          "description": "Order total in CUP."
+        },
+        "itemCount": {
+          "type": "integer",
+          "description": "Total units ordered."
+        },
+        "itemsSummary": {
+          "type": "string",
+          "description": "Human-readable list of ordered products."
+        },
+        "whatsappMessage": {
+          "type": "string",
+          "description": "Predetermined WhatsApp message text generated for the seller."
+        },
+        "status": {
+          "type": "string",
+          "enum": ["SENT_WHATSAPP"],
+          "description": "Order dispatch status."
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp (FieldValue.serverTimestamp())."
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp (FieldValue.serverTimestamp())."
+        }
+      },
+      "required": [
+        "userId",
+        "sellerId",
+        "sellerName",
+        "sellerWhatsapp",
+        "currency",
+        "totalUsd",
+        "totalCup",
+        "itemCount",
+        "itemsSummary",
+        "whatsappMessage",
+        "status",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": { "$ref": "#/entities/UserProfile" },
+      "description": "Private user account profiles supporting Buyer and Seller modes."
+    },
+    "/products/{productId}": {
+      "schema": { "$ref": "#/entities/Product" },
+      "description": "Publicly browsable marketplace products listed by registered sellers."
+    },
+    "/users/{userId}/cart/{cartItemId}": {
+      "schema": { "$ref": "#/entities/CartItem" },
+      "description": "User-scoped shopping cart items."
+    },
+    "/users/{userId}/orders/{orderId}": {
+      "schema": { "$ref": "#/entities/OrderRecord" },
+      "description": "User-scoped WhatsApp order history."
+    }
+  }
+}
